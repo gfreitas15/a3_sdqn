@@ -10,7 +10,7 @@ const corsOptions = {
   credentials: true,
 };
 
-const validadeToken = 900; // 15 minutos (em segundos)
+const validadeToken = 3600; // 15 minutos (em segundos)
 
 const api_key = process.env.api_key;
 const tokenSecret = process.env.tokenSecret;

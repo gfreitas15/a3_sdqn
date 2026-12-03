@@ -29,6 +29,21 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+// GET /alunos/:id/aulas (lista as aulas em que o aluno está inscrito)
+router.get("/:id/aulas", async (req, res) => {
+  try {
+    const aluno = await prisma.aluno.findUnique({
+      where: { id: Number(req.params.id) },
+      include: { inscricoes: { include: { aula: true }, orderBy: { dataInscricao: "asc" } } },
+    });
+    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
+    res.json(aluno.inscricoes.map((i) => ({ ...i.aula, dataInscricao: i.dataInscricao })));
+  } catch (erro) {
+    console.error(erro);
+    res.status(500).json({ erro: "Erro ao listar aulas do aluno" });
+  }
+});
+
 // POST /alunos
 router.post("/", async (req, res) => {
   try {
