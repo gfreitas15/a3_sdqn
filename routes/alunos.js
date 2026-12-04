@@ -6,6 +6,9 @@ const router = express.Router();
 // Só aceita os campos do aluno; os ausentes (undefined) são ignorados pelo Prisma
 const dados = ({ nome, email, telefone, nivel } = {}) => ({ nome, email, telefone, nivel });
 
+// true quando o nome foi enviado mas está vazio ou só com espaços
+const nomeVazio = (body) => typeof body?.nome === "string" && body.nome.trim() === "";
+
 // GET /alunos
 router.get("/", async (req, res) => {
   try {
@@ -46,16 +49,20 @@ router.get("/:id/aulas", async (req, res) => {
 
 // POST /alunos
 router.post("/", async (req, res) => {
+  if (nomeVazio(req.body)) return res.status(400).json({ erro: "O nome não pode ser vazio" });
   try {
     const aluno = await prisma.aluno.create({ data: dados(req.body) });
     res.status(201).json(aluno);
   } catch (erro) {
+    console.error(erro);
+    if (erro.code === "P2002") return res.status(409).json({ erro: "Já existe um aluno com esse email" });
     res.status(400).json({ erro: "Dados do aluno inválidos" });
   }
 });
 
 // PUT /alunos/:id (aceita atualização parcial)
 router.put("/:id", async (req, res) => {
+  if (nomeVazio(req.body)) return res.status(400).json({ erro: "O nome não pode ser vazio" });
   try {
     const aluno = await prisma.aluno.update({
       where: { id: Number(req.params.id) },
@@ -63,6 +70,9 @@ router.put("/:id", async (req, res) => {
     });
     res.json(aluno);
   } catch (erro) {
+    console.error(erro);
+    if (erro.code === "P2002") return res.status(409).json({ erro: "Já existe um aluno com esse email" });
+    if (erro.code === "P2025") return res.status(404).json({ erro: "Aluno não encontrado" });
     res.status(400).json({ erro: "Não foi possível atualizar o aluno" });
   }
 });
@@ -73,6 +83,7 @@ router.delete("/:id", async (req, res) => {
     await prisma.aluno.delete({ where: { id: Number(req.params.id) } });
     res.json({ mensagem: "Aluno removido com sucesso" });
   } catch (erro) {
+    console.error(erro);
     res.status(404).json({ erro: "Aluno não encontrado" });
   }
 });

@@ -56,6 +56,7 @@ router.post("/", async (req, res) => {
     const aula = await prisma.aula.create({ data: dados(req.body) });
     res.status(201).json(aula);
   } catch (erro) {
+    console.error(erro);
     res.status(400).json({ erro: "Dados da aula inválidos" });
   }
 });
@@ -69,6 +70,8 @@ router.put("/:id", async (req, res) => {
     });
     res.json(aula);
   } catch (erro) {
+    console.error(erro);
+    if (erro.code === "P2025") return res.status(404).json({ erro: "Aula não encontrada" });
     res.status(400).json({ erro: "Não foi possível atualizar a aula" });
   }
 });
@@ -79,6 +82,7 @@ router.delete("/:id", async (req, res) => {
     await prisma.aula.delete({ where: { id: Number(req.params.id) } });
     res.json({ mensagem: "Aula removida com sucesso" });
   } catch (erro) {
+    console.error(erro);
     res.status(404).json({ erro: "Aula não encontrada" });
   }
 });

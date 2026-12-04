@@ -79,6 +79,7 @@ router.delete("/:alunoId/:aulaId", async (req, res) => {
     await prisma.inscricao.delete({ where: chave(req.params) });
     res.json({ mensagem: "Inscrição cancelada com sucesso" });
   } catch (erro) {
+    console.error(erro);
     res.status(404).json({ erro: "Inscrição não encontrada" });
   }
 });

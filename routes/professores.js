@@ -6,6 +6,9 @@ const router = express.Router();
 // Só aceita os campos do professor; os ausentes (undefined) são ignorados pelo Prisma
 const dados = ({ nome, email, telefone } = {}) => ({ nome, email, telefone });
 
+// true quando o nome foi enviado mas está vazio ou só com espaços
+const nomeVazio = (body) => typeof body?.nome === "string" && body.nome.trim() === "";
+
 // GET /professores
 router.get("/", async (req, res) => {
   try {
@@ -31,16 +34,20 @@ router.get("/:id", async (req, res) => {
 
 // POST /professores
 router.post("/", async (req, res) => {
+  if (nomeVazio(req.body)) return res.status(400).json({ erro: "O nome não pode ser vazio" });
   try {
     const professor = await prisma.professor.create({ data: dados(req.body) });
     res.status(201).json(professor);
   } catch (erro) {
+    console.error(erro);
+    if (erro.code === "P2002") return res.status(409).json({ erro: "Já existe um professor com esse email" });
     res.status(400).json({ erro: "Dados do professor inválidos" });
   }
 });
 
 // PUT /professores/:id (aceita atualização parcial)
 router.put("/:id", async (req, res) => {
+  if (nomeVazio(req.body)) return res.status(400).json({ erro: "O nome não pode ser vazio" });
   try {
     const professor = await prisma.professor.update({
       where: { id: Number(req.params.id) },
@@ -48,6 +55,9 @@ router.put("/:id", async (req, res) => {
     });
     res.json(professor);
   } catch (erro) {
+    console.error(erro);
+    if (erro.code === "P2002") return res.status(409).json({ erro: "Já existe um professor com esse email" });
+    if (erro.code === "P2025") return res.status(404).json({ erro: "Professor não encontrado" });
     res.status(400).json({ erro: "Não foi possível atualizar o professor" });
   }
 });
@@ -58,6 +68,7 @@ router.delete("/:id", async (req, res) => {
     await prisma.professor.delete({ where: { id: Number(req.params.id) } });
     res.json({ mensagem: "Professor removido com sucesso" });
   } catch (erro) {
+    console.error(erro);
     res.status(400).json({ erro: "Não foi possível remover o professor" });
   }
 });
